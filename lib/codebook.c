@@ -329,15 +329,23 @@ STIN long decode_packed_entry_number(dec_codebook *book, oggpack_buffer *b){
 
   /* Single entry codebooks use a firsttablen of 1 and a
      dec_maxlength of 1.  If a single-entry codebook gets here (due to
-     failure to read one bit above), the next look attempt will also
-     fail and we'll correctly kick out instead of trying to walk the
-     underformed tree */
+     failure to read one bit above), no bits are left, read is clamped
+     to 0 below and we'll correctly kick out instead of trying to walk
+     the underformed tree */
 
+  /* Clamp the peek to the bits left in the packet, then peek once.  Do not
+     use the sign of oggpack_look()'s result to detect end-of-packet: it
+     returns a long, which is 32 bits on LLP64 (Windows) and 32-bit targets,
+     so a 32-bit peek with its top bit set (the last bit of a 32-bit
+     codeword) comes back negative, and 0xffffffff is indistinguishable
+     from -1.  With read limited to the available bits the look cannot
+     fail, and the low 32 bits of its result are always the bits read. */
+  {
+    long avail=(b->storage-b->endbyte)*8-b->endbit;
+    if(read>avail)read=(int)avail;
+  }
+  if(read<1)return -1;
   lok = oggpack_look(b, read);
-
-  while(lok<0 && read>1)
-    lok = oggpack_look(b, --read);
-  if(lok<0)return -1;
 
   testword=bitreverse((ogg_uint32_t)lok);
   if(book->codelengths==NULL){
