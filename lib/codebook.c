@@ -146,16 +146,21 @@ int vorbis_staticbook_pack(const static_codebook *c,oggpack_buffer *opb){
 /* unpacks a codebook from the packet buffer into the codebook struct */
 int vorbis_decbook_unpack(dec_codebook *c,oggpack_buffer *opb){
   long i;
+  long dim;
 
   /* make sure alignment is correct */
   if(oggpack_read(opb,24)!=0x564342)goto _eofout;
 
   /* first the basic parameters */
-  c->dim=(signed char)oggpack_read(opb,16);
+  dim=oggpack_read(opb,16);
   c->entries=(ogg_int32_t)oggpack_read(opb,24);
   if(c->entries==-1)goto _eofout;
 
-  if(ov_ilog(c->dim)+ov_ilog(c->entries)>24)goto _eofout;
+  /* dim is stored in a signed char; validate the full wire value
+     before truncating it there (0 and values >= 256 must not wrap) */
+  if(dim<1 || dim>127)goto _eofout;
+  if(ov_ilog(dim)+ov_ilog(c->entries)>24)goto _eofout;
+  c->dim=(signed char)dim;
 
   /* codeword ordering.... length ordered or unordered? */
   switch((int)oggpack_read(opb,1)){
