@@ -85,6 +85,11 @@ static vorbis_info_floor *floor0_unpack (vorbis_info *vi,oggpack_buffer *opb){
   if(info->order<1)goto err_out;
   if(info->rate<1)goto err_out;
   if(info->barkmap<1)goto err_out;
+  /* ampbits is a 6-bit field, but the amplitude is read with
+     oggpack_read(), which supports at most 32 bits; anything wider
+     can never be decoded.  Reject it here rather than letting it
+     reach floor0_inverse1(). */
+  if(info->ampbits<0 || info->ampbits>32)goto err_out;
   if(info->numbooks<1)goto err_out;
 
   for(j=0;j<info->numbooks;j++){
@@ -163,10 +168,13 @@ static void *floor0_inverse1(vorbis_block *vb,vorbis_look_floor *i){
   vorbis_info_floor0 *info=look->vi;
   int j,k;
 
-  int ampraw=oggpack_read(&vb->opb,info->ampbits);
+  long ampraw=oggpack_read(&vb->opb,info->ampbits);
   if(ampraw>0){ /* also handles the -1 out of data case */
-    long maxval=(1<<info->ampbits)-1;
-    float amp=(float)ampraw/maxval*info->ampdB;
+    /* ampbits can be up to 32, so compute the maximum amplitude
+       value in 64 bits: (1<<ampbits) overflows a signed int at
+       ampbits>=31, and a 32-bit amplitude does not fit in an int. */
+    double maxval=(double)((1ULL<<info->ampbits)-1);
+    float amp=(float)(ampraw/maxval*info->ampdB);
     int booknum=oggpack_read(&vb->opb,ov_ilog(info->numbooks));
 
     if(booknum!=-1 && booknum<info->numbooks){ /* be paranoid */
