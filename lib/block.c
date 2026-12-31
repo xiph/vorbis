@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 #include <ogg/ogg.h>
 #include "vorbis/codec.h"
 #include "codec_internal.h"
@@ -406,6 +407,11 @@ float **vorbis_analysis_buffer(vorbis_dsp_state *v, int vals){
     b->header2=NULL;
   }
 
+  /* Reject requests whose size arithmetic would overflow; the
+     caller must not be handed a buffer smaller than requested. */
+  if(vals<0 || vals>(INT_MAX-v->pcm_current)/2)
+    return(NULL);
+
   /* Do we have enough storage space for the requested buffer? If not,
      expand the PCM (and envelope) storage */
 
@@ -514,7 +520,7 @@ int vorbis_analysis_wrote(vorbis_dsp_state *v, int vals){
     }
   }else{
 
-    if(v->pcm_current+vals>v->pcm_storage)
+    if(vals>v->pcm_storage-v->pcm_current)
       return(OV_EINVAL);
 
     v->pcm_current+=vals;
