@@ -427,9 +427,12 @@ static void _preextrapolate_helper(vorbis_dsp_state *v){
   int i;
   int order=16;
   float *lpc=alloca(order*sizeof(*lpc));
-  float *work=alloca(v->pcm_current*sizeof(*work));
+  float *work=_ogg_malloc(v->pcm_current*sizeof(*work));
   long j;
   v->preextrapolate=1;
+
+  if(!work)
+    return;
 
   if(v->pcm_current-v->centerW>order*2){ /* safety */
     for(i=0;i<v->vi->channels;i++){
@@ -462,6 +465,7 @@ static void _preextrapolate_helper(vorbis_dsp_state *v){
 
     }
   }
+  _ogg_free(work);
 }
 
 
