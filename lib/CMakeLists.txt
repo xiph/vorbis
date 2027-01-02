@@ -148,6 +148,7 @@ if (NOT BUILD_FRAMEWORK)
         )
 
         install(FILES ${CMAKE_CURRENT_BINARY_DIR}/VorbisConfig.cmake ${CMAKE_CURRENT_BINARY_DIR}/VorbisConfigVersion.cmake
+            ${PROJECT_SOURCE_DIR}/cmake/FindOgg.cmake
             DESTINATION ${CMAKE_INSTALL_CONFIGDIR}
         )
 
