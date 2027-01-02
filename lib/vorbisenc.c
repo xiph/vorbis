@@ -460,6 +460,8 @@ static void vorbis_encode_residue_setup(vorbis_info *vi,
   codec_setup_info *ci=vi->codec_setup;
   int i;
 
+  if(ci->residue_param[number])
+    _ogg_free(ci->residue_param[number]);
   vorbis_info_residue0 *r=ci->residue_param[number]=
     _ogg_malloc(sizeof(*r));
 
